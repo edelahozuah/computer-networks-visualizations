@@ -122,10 +122,18 @@ button.btn.mini { padding: 2px 8px; font-size: 0.82rem; min-width: 28px; }
 #hostB { right: -60px; }
 .col { display: flex; flex-direction: column; }
 .tic { height: 60px; font: 0.74rem var(--mono); color: var(--muted); padding-top: 14px; text-align: right; padding-right: 8px; }
-.campos { display: grid; grid-template-columns: 58px 58px 82px 52px 52px 64px; grid-template-rows: 19px 1fr; gap: 1px; background: var(--rejilla); border: 1px solid var(--rejilla); height: 48px; margin-bottom: 12px; }
-.campos > span { background: var(--suave); font-size: 0.7rem; color: var(--muted); display: flex; align-items: center; justify-content: center; user-select: none; }
-.campos input { border: 0; border-radius: 0; width: 100%; height: 100%; text-align: center; font: 500 0.84rem var(--mono); color: var(--fg); padding: 0 2px; background: var(--lienzo); min-width: 0; }
-.campos input:focus-visible { outline: 2px solid var(--trama); outline-offset: -2px; }
+/* Cada fila: la tabla de campos del segmento y, si se anota, la VC del host por fuera (no es un campo del segmento). */
+.fila-t { display: flex; gap: 6px; height: 60px; align-items: flex-start; }
+.campos { display: grid; grid-template-columns: 58px 58px 82px 52px 52px 64px; grid-template-rows: 19px 1fr; gap: 1px; background: var(--rejilla); border: 1px solid var(--rejilla); height: 48px; }
+.campos > span, .vc > span { background: var(--suave); font-size: 0.7rem; color: var(--muted); display: flex; align-items: center; justify-content: center; user-select: none; }
+.campos input, .vc input { border: 0; border-radius: 0; width: 100%; height: 100%; text-align: center; font: 500 0.84rem var(--mono); color: var(--fg); padding: 0 2px; background: var(--lienzo); min-width: 0; }
+.campos input:focus-visible, .vc input:focus-visible { outline: 2px solid var(--trama); outline-offset: -2px; }
+.vc { display: grid; grid-template-columns: 52px 66px; grid-template-rows: 19px 1fr; gap: 1px; background: var(--trama); border: 1px solid var(--trama); height: 48px; }
+.vc > span { color: var(--trama); font-weight: 600; }
+/* La VC y el umbral vigentes (los últimos anotados más arriba) se ven atenuados en las filas sin valor. */
+.vc input::placeholder { color: var(--muted); opacity: .55; }
+.panel label.chk { display: flex; gap: 8px; align-items: flex-start; cursor: pointer; font-size: 0.88rem; }
+.panel label.chk input { margin-top: 3px; }
 .campos input::-webkit-calendar-picker-indicator { display: none !important; }
 .campos.hl { background: var(--sel); border-color: var(--sel); }
 .campos.hl input { background: var(--camino); }
@@ -205,6 +213,7 @@ button.btn.mini { padding: 2px 8px; font-size: 0.82rem; min-width: 28px; }
         <h2>⟦Ejercicio‖Exercise⟧</h2>
         <input type="text" id="nombre" placeholder="⟦Nombre del ejercicio‖Exercise name⟧" aria-label="⟦Nombre del ejercicio‖Exercise name⟧" autocomplete="off">
         <textarea id="notas" placeholder="⟦Enunciado y anotaciones: ISN, MSS, ventanas, pérdidas, temporizadores…‖Statement and notes: ISN, MSS, windows, losses, timers…⟧" aria-label="⟦Enunciado y anotaciones‖Statement and notes⟧"></textarea>
+        <label class="chk"><input type="checkbox" id="cVC"> ⟦Anotar la ventana de congestión (VC) y el umbral de cada host‖Annotate each host’s congestion window (cwnd) and ssthresh⟧</label>
         <div class="fila">
           <button type="button" class="btn prim" id="bGuardar">⟦Guardar‖Save⟧</button>
           <button type="button" class="btn" id="bCopia">⟦Guardar copia‖Save a copy⟧</button>
@@ -236,6 +245,7 @@ button.btn.mini { padding: 2px 8px; font-size: 0.82rem; min-width: 28px; }
           <li>⟦Rellena los campos en la tabla del emisor, en la fila del tic en que sale.‖Fill in the fields in the sender's table, in the row of the tick it leaves.⟧</li>
           <li>⟦Pulsa una flecha para marcarla como perdida, ponerle una etiqueta o un color, invertirla o borrarla (Supr).‖Click an arrow to mark it as lost, give it a label or a colour, reverse it or delete it (Del).⟧</li>
           <li>⟦Para un <b>temporizador</b>, pulsa la línea de tiempo de un host entre dos tics, o «⏱ Temporizador» en la barra de un segmento para arrancarlo cuando sale. Se ajusta en medios tics.‖For a <b>timer</b>, click a host's time line between two ticks, or “⏱ Timer” in a segment's bar to start it when the segment leaves. It moves in half ticks.⟧</li>
+          <li>⟦Con «Anotar la ventana de congestión» aparecen las casillas <b>VC</b> y <b>Umbral</b> por fuera de cada tabla: escribe el nuevo valor solo en el tic en que cambia; en los siguientes se ve atenuado el valor vigente.‖With “Annotate the congestion window” the <b>cwnd</b> and <b>ssthresh</b> boxes appear outside each table: write the new value only in the tick where it changes; the following ticks show the current value faded.⟧</li>
           <li>⟦Intro y las flechas ↑ ↓ mueven entre filas; Ctrl/⌘ + S guarda.‖Enter and the ↑ ↓ arrows move between rows; Ctrl/⌘ + S saves.⟧</li>
         </ul>
       </section>
@@ -276,7 +286,9 @@ button.btn.mini { padding: 2px 8px; font-size: 0.82rem; min-width: 28px; }
   'use strict';
   const CLAVE = 'plantilla-tcp:v1', CLAVE_TEMA = 'plantilla-tcp:tema', CLAVE_PANEL = 'plantilla-tcp:panel';
   const CAMPOS = ['SN', 'AN', 'Flags', 'W', 'MSS', 'Datos'];
-  const ROTULO = { SN: 'SN', AN: 'AN', Flags: 'Flags', W: 'W', MSS: 'MSS', Datos: '⟦Datos‖Data⟧' };
+  const CONGESTION = ['VC', 'Umbral'];  // ventana de congestión y umbral del host en ese tic (opcionales)
+  const CLAVES = [...CAMPOS, ...CONGESTION];
+  const ROTULO = { SN: 'SN', AN: 'AN', Flags: 'Flags', W: 'W', MSS: 'MSS', Datos: '⟦Datos‖Data⟧', VC: '⟦VC‖cwnd⟧', Umbral: '⟦Umbral‖ssthresh⟧' };
   const LOCALE = '⟦es-ES‖en-GB⟧';
   const FILA = 60, Y0 = 24, ANCHO = 220, XA = 6, XB = ANCHO - 6;
   const FILAS = 18, MIN_FILAS = 4, MAX_FILAS = 60;
@@ -296,10 +308,10 @@ button.btn.mini { padding: 2px 8px; font-size: 0.82rem; min-width: 28px; }
     catch { hayAlmacen = false; return false; }
   }
   const nuevoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-  const filaVacia = () => Object.fromEntries(CAMPOS.map(c => [c, '']));
+  const filaVacia = () => Object.fromEntries(CLAVES.map(c => [c, '']));
 
   function enBlanco() {
-    return { id: null, name: '', notes: '', hostA: 'Host A', hostB: 'Host B', rows: FILAS,
+    return { id: null, name: '', notes: '', hostA: 'Host A', hostB: 'Host B', rows: FILAS, cwnd: false,
              cells: { A: Array.from({ length: FILAS }, filaVacia), B: Array.from({ length: FILAS }, filaVacia) },
              arrows: [], timers: [], created: null, updated: null };
   }
@@ -322,10 +334,11 @@ button.btn.mini { padding: 2px 8px; font-size: 0.82rem; min-width: 28px; }
     e.id = typeof x.id === 'string' ? x.id : null;
     e.name = String(x.name ?? ''); e.notes = String(x.notes ?? '');
     e.hostA = String(x.hostA ?? 'Host A'); e.hostB = String(x.hostB ?? 'Host B');
+    e.cwnd = !!x.cwnd;
     e.rows = Math.min(MAX_FILAS, Math.max(MIN_FILAS, parseInt(x.rows, 10) || FILAS));
     for (const s of ['A', 'B']) {
       const src = x.cells && Array.isArray(x.cells[s]) ? x.cells[s] : [];
-      e.cells[s] = Array.from({ length: e.rows }, (_, i) => Object.fromEntries(CAMPOS.map(c => [c, String(src[i]?.[c] ?? '')])));
+      e.cells[s] = Array.from({ length: e.rows }, (_, i) => Object.fromEntries(CLAVES.map(c => [c, String(src[i]?.[c] ?? '')])));
     }
     const vistos = new Set();
     e.arrows = (Array.isArray(x.arrows) ? x.arrows : [])
@@ -392,6 +405,7 @@ button.btn.mini { padding: 2px 8px; font-size: 0.82rem; min-width: 28px; }
     cur = ex; sel = null;
     $('nombre').value = cur.name; $('notas').value = cur.notes;
     $('hostA').value = cur.hostA; $('hostB').value = cur.hostB;
+    $('cVC').checked = cur.cwnd;
     pintarTablas(); pintarMedio(); pintarBarra(); pintarLista(); marcar(false);
   }
   function guardar(copia) {
@@ -437,45 +451,73 @@ button.btn.mini { padding: 2px 8px; font-size: 0.82rem; min-width: 28px; }
   function ejemplo() {
     const ex = enBlanco();
     ex.name = '⟦Ejemplo: establecimiento y un segmento de datos‖Example: handshake and one data segment⟧';
-    ex.notes = '⟦A abre una conexión con B. ISN de A = 100, ISN de B = 300, MSS = 1000 B. A envía 1000 B de datos y arranca el RTO, que se detiene al llegar el ACK. Cada segmento tarda medio tic en llegar.‖A opens a connection to B. A’s ISN = 100, B’s ISN = 300, MSS = 1000 B. A sends 1000 B of data and starts the RTO, which stops when the ACK arrives. Each segment takes half a tick to arrive.⟧';
+    ex.notes = '⟦A abre una conexión con B. ISN de A = 100, ISN de B = 300, MSS = 1000 B. A envía 1000 B de datos y arranca el RTO, que se detiene al llegar el ACK. Cada segmento tarda medio tic en llegar. VC y umbral en MSS: A empieza en arranque lento con VC = 1 y umbral = 8, y la VC sube a 2 al recibir el ACK.‖A opens a connection to B. A’s ISN = 100, B’s ISN = 300, MSS = 1000 B. A sends 1000 B of data and starts the RTO, which stops when the ACK arrives. Each segment takes half a tick to arrive. cwnd and ssthresh in MSS: A starts in slow start with cwnd = 1 and ssthresh = 8, and cwnd goes up to 2 when the ACK arrives.⟧';
+    ex.cwnd = true;
     const pon = (s, r, v) => Object.assign(ex.cells[s][r], v);
     pon('A', 0, { SN: '100', Flags: 'SYN', W: '4000', MSS: '1000' });
     pon('B', 1, { SN: '300', AN: '101', Flags: 'SYN, ACK', W: '3000', MSS: '1000' });
     pon('A', 2, { SN: '101', AN: '301', Flags: 'ACK', W: '4000' });
     pon('A', 3, { SN: '101', AN: '301', Flags: 'PSH, ACK', W: '4000', Datos: '1000' });
     pon('B', 4, { SN: '301', AN: '1101', Flags: 'ACK', W: '2000' });
+    pon('A', 2, { VC: '1', Umbral: '8' }); pon('A', 5, { VC: '2' });
     ex.arrows = [['A', 0], ['B', 1], ['A', 2], ['A', 3], ['B', 4]].map(([f, r]) => ({ id: nuevoId(), from: f, r1: r, lost: false, label: '', color: '' }));
     ex.timers = [{ id: nuevoId(), side: 'A', t1: 3, dur: 1.5, label: 'RTO', color: '' }];
     abrir(ex); marcar(true);
   }
 
   // ---------- tablas ----------
-  function tabla(s, i) {
+  function casillas(clase, campos, s, i) {
     const t = document.createElement('div');
-    t.className = 'campos'; t.dataset.s = s; t.dataset.r = i;
-    for (const c of CAMPOS) { const h = document.createElement('span'); h.textContent = ROTULO[c]; t.appendChild(h); }
-    for (const c of CAMPOS) {
+    t.className = clase;
+    for (const c of campos) { const h = document.createElement('span'); h.textContent = ROTULO[c]; t.appendChild(h); }
+    for (const c of campos) {
       const inp = document.createElement('input');
       inp.type = 'text'; inp.value = cur.cells[s][i][c]; inp.dataset.c = c;
       inp.autocomplete = 'off'; inp.spellcheck = false;
       inp.setAttribute('aria-label', `${s === 'A' ? cur.hostA : cur.hostB}, ⟦tic‖tick⟧ ${i + 1}, ${ROTULO[c]}`);
       if (c === 'Flags') inp.setAttribute('list', 'listaFlags');
-      inp.addEventListener('input', () => { cur.cells[s][i][c] = inp.value; marcar(); });
+      inp.addEventListener('input', () => { cur.cells[s][i][c] = inp.value; marcar(); if (CONGESTION.includes(c)) vigentes(s); });
       inp.addEventListener('keydown', e => moverse(e, s, i, c));
       t.appendChild(inp);
     }
     return t;
   }
+  // Una fila: la tabla del segmento y, si el ejercicio anota la congestión, VC y umbral por el lado de fuera.
+  function tabla(s, i) {
+    const f = document.createElement('div');
+    f.className = 'fila-t'; f.dataset.s = s; f.dataset.r = i;
+    const t = casillas('campos', CAMPOS, s, i);
+    t.dataset.s = s; t.dataset.r = i;
+    f.appendChild(t);
+    if (cur.cwnd) {
+      const v = casillas('vc', CONGESTION, s, i);
+      v.title = '⟦Ventana de congestión y umbral de‖Congestion window and ssthresh of⟧ ' + ((s === 'A' ? cur.hostA : cur.hostB) || s);
+      if (s === 'A') f.prepend(v); else f.appendChild(v);
+    }
+    return f;
+  }
+  // En las filas sin VC (o umbral) escrita se muestra, atenuada, la última anotada más arriba.
+  function vigentes(s) {
+    for (const c of CONGESTION) {
+      let ult = '';
+      for (let i = 0; i < cur.rows; i++) {
+        const v = cur.cells[s][i][c].trim(), inp = celda(s, i, c);
+        if (inp) inp.placeholder = v ? '' : ult;
+        if (v) ult = v;
+      }
+    }
+  }
   function pintarTablas() {
     for (const s of ['A', 'B']) {
       const col = $('col' + s); col.textContent = '';
       for (let i = 0; i < cur.rows; i++) col.appendChild(tabla(s, i));
+      vigentes(s);
     }
     const tics = $('tics'); tics.textContent = '';
     for (let i = 0; i < cur.rows; i++) { const d = document.createElement('div'); d.className = 'tic'; d.textContent = i + 1; tics.appendChild(d); }
     resaltar();
   }
-  const celda = (s, i, c) => document.querySelector(`.campos[data-s="${s}"][data-r="${i}"] input[data-c="${c}"]`);
+  const celda = (s, i, c) => document.querySelector(`.fila-t[data-s="${s}"][data-r="${i}"] input[data-c="${c}"]`);
   function moverse(e, s, i, c) {
     let d = 0;
     if (e.key === 'Enter' || e.key === 'ArrowDown') d = 1; else if (e.key === 'ArrowUp') d = -1;
@@ -714,7 +756,7 @@ button.btn.mini { padding: 2px 8px; font-size: 0.82rem; min-width: 28px; }
     n = Math.max(MIN_FILAS, Math.min(MAX_FILAS, n));
     if (n < cur.rows) {
       const u = cur.rows - 1;
-      const usada = CAMPOS.some(c => cur.cells.A[u][c] || cur.cells.B[u][c]) || cur.arrows.some(a => a.r1 === u)
+      const usada = CLAVES.some(c => cur.cells.A[u][c] || cur.cells.B[u][c]) || cur.arrows.some(a => a.r1 === u)
         || cur.timers.some(t => t.t1 + t.dur > u - 0.5);
       if (usada && !confirm('⟦El último tic tiene datos, segmentos o temporizadores. ¿Quitarlo igualmente?‖The last tick has data, segments or timers. Remove it anyway?⟧')) return;
       cur.arrows = cur.arrows.filter(a => a.r1 < n);
@@ -755,6 +797,8 @@ button.btn.mini { padding: 2px 8px; font-size: 0.82rem; min-width: 28px; }
   $('nombre').addEventListener('input', () => { cur.name = $('nombre').value; marcar(); });
   $('nombre').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
   $('notas').addEventListener('input', () => { cur.notes = $('notas').value; marcar(); });
+  // Ocultar la VC no borra lo anotado: vuelve a aparecer al activarla.
+  $('cVC').addEventListener('change', e => { cur.cwnd = e.target.checked; marcar(); pintarTablas(); });
   for (const s of ['A', 'B']) $('host' + s).addEventListener('input', e => { cur['host' + s] = e.target.value; marcar(); if (sel) pintarBarra(); });
   $('bNuevo').onclick = () => { if (descartar()) { abrir(enBlanco()); $('nombre').focus(); } };
   $('bEjemplo').onclick = () => { if (descartar()) ejemplo(); };

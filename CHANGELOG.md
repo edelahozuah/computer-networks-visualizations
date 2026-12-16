@@ -6,6 +6,10 @@ own DOI on Zenodo; the concept DOI in the README always points to the latest.
 ## [Unreleased]
 
 ### Added
+- TCP diagram template: optional congestion window and threshold boxes (VC and Umbral / cwnd and
+  ssthresh) outside each host's table, turned on per exercise. Students write a value only in the
+  tick where it changes; the rows below show the current value faded. They are saved, exported and
+  printed with the exercise, and the example uses them (slow start, ssthresh = 8, cwnd from 1 to 2).
 - TCP: the byte stream and its windows (`tcp-byte-stream`, sessions 3.3 and 3.4): a step-by-step
   simulation where the file, the sender window, the network, the receive buffer and the receiving
   application share one byte axis, with Kurose's state variables explained at every step, the
